@@ -1,0 +1,11 @@
+services:
+  upstream-lens:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      ALLOWED_API_HOSTS: ${ALLOWED_API_HOSTS:-}
+      ALLOW_PRIVATE_TARGETS: ${ALLOW_PRIVATE_TARGETS:-false}
+      ALLOW_HTTP_TARGETS: ${ALLOW_HTTP_TARGETS:-false}
+    restart: unless-stopped
