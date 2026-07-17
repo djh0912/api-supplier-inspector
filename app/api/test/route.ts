@@ -9,6 +9,16 @@ type Pricing = {
   currency?: string;
 };
 
+type TestInput = {
+  baseUrl?: unknown;
+  apiKey?: unknown;
+  model?: unknown;
+  requestCount?: unknown;
+  concurrency?: unknown;
+  maxTokens?: unknown;
+  pricing?: Partial<Pricing>;
+};
+
 type ApiResult = {
   ok: boolean;
   status: number;
@@ -128,8 +138,11 @@ function normalizeContent(value: unknown): string {
   return value == null ? "" : String(value);
 }
 
-function errorFields(payload: any, fallback: string) {
-  const error = payload?.error ?? payload ?? {};
+function errorFields(payload: unknown, fallback: string) {
+  const source = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
+  const error = source.error && typeof source.error === "object"
+    ? source.error as Record<string, unknown>
+    : source;
   return {
     errorType: String(error.type ?? ""),
     errorCode: String(error.code ?? ""),
@@ -297,7 +310,10 @@ async function discoverModels(baseUrl: string, apiKey: string) {
     });
     const payload = await response.json();
     const models = Array.isArray(payload?.data)
-      ? payload.data.map((item: any) => String(item?.id ?? "")).filter(Boolean)
+      ? payload.data.map((item: unknown) => {
+          const record = item && typeof item === "object" ? item as Record<string, unknown> : {};
+          return String(record.id ?? "");
+        }).filter(Boolean)
       : [];
     return { result, models };
   } catch {
@@ -307,7 +323,7 @@ async function discoverModels(baseUrl: string, apiKey: string) {
   }
 }
 
-async function testModel(input: any) {
+async function testModel(input: TestInput) {
   const baseUrl = safeBaseUrl(String(input.baseUrl ?? ""));
   const apiKey = String(input.apiKey ?? "");
   const model = String(input.model ?? "");
